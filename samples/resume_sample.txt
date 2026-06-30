@@ -1,0 +1,30 @@
+李明
+软件工程 | 本科 | 2025届
+手机：13812345678
+邮箱：liming@example.com
+GitHub：https://github.com/liming-dev
+
+求职意向：大模型应用开发 / Agent 开发实习
+
+教育背景
+某某大学 软件工程 2021.09 - 2025.06
+
+技能
+Python、Java、Git、Linux
+了解 LLM API、Function Calling、Prompt Engineering
+熟悉 Python 基础、HTTP、JSON
+
+项目经历
+1. 从零实现 DeepSeek Agent 工具调用框架（个人项目）
+   - 手写 tool_calls 循环，支持多工具自动路由
+   - 技术栈：Python, DeepSeek API, Function Calling
+
+2. 课程设计：在线图书管理系统
+   - 负责后端接口设计与实现
+
+实习经历
+1.xxx
+2.xxx
+
+自我评价
+学习能力强，对 AI Agent 方向有浓厚兴趣，乐于动手实践。

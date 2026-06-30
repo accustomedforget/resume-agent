@@ -1,0 +1,11 @@
+岗位：大模型应用开发 / Agent 开发实习生
+
+要求：
+1. 熟悉 Python，有实际项目经验
+2. 了解 LLM API 调用、Function Calling、Prompt Engineering
+3. 有 Agent 或工具调用相关项目经验者优先
+4. 本科及以上，2025 届可投递
+
+职责：
+- 参与 Agent 应用开发与工具链设计
+- 协助简历分析、RAG 等场景落地
