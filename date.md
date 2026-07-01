@@ -42,9 +42,9 @@ copy .env.example .env
 
 ## Day 1 任务
 
-- [ ] 完成 `src/tools.py` TODO 1-3：`extract_contact`（手机、邮箱、GitHub）
-- [ ] 用 `re.search` + `if match else ""` 处理找不到的情况
-- [ ] 在文件底部测试：读取 `samples/resume_sample.txt` 并打印
+- [x] 完成 `src/tools.py` TODO 1-3：`extract_contact`（手机、邮箱、GitHub）
+- [x] 用 `re.search` + `if match else ""` 处理找不到的情况
+- [x] 在文件底部测试：读取 `samples/resume_sample.txt` 并打印
 - [ ] 期望输出：phone / email / github 正确
 
 
@@ -62,10 +62,10 @@ copy .env.example .env
 
 ## Day 2 任务
 
-- [ ] 完成 `extract_skills`：截取技能段落 + 按符号拆分
-- [ ] 完成 `Extract_skills_tool` schema
-- [ ] 加入 `ALL_TOOLS` 列表
-- [ ] 运行 `.\venv\Scripts\python.exe src\tools.py` 验证技能提取
+- [x] 完成 `extract_skills`：截取技能段落 + 按符号拆分
+- [x] 完成 `Extract_skills_tool` schema
+- [x] 加入 `ALL_TOOLS` 列表
+- [x] 运行 `.\venv\Scripts\python.exe src\tools.py` 验证技能提取
 
 
 
@@ -105,11 +105,11 @@ copy .env.example .env
 
 ## Day 4 任务
 
-- [ ] 完成 `src/agent.py`：`run_tool` 函数（根据工具名分发）
-- [ ] API 调用时传入 `tools=ALL_TOOLS`
-- [ ] 处理 `tool_calls`：执行工具 → 结果 append 进 `messages`
-- [ ] 实现 Agent 循环（参考 mini-agent Day 3）
-- [ ] 测试：模型能选择合适的工具
+- [x] 完成 `src/agent.py`：`run_tool` 函数（根据工具名分发）
+- [x] API 调用时传入 `tools=ALL_TOOLS`
+- [x] 处理 `tool_calls`：执行工具 → 结果 append 进 `messages`
+- [x] 实现 Agent 循环（参考 mini-agent Day 3）
+- [x] 测试：模型能选择合适的工具
 
 
 
@@ -126,10 +126,10 @@ copy .env.example .env
 
 ## Day 5 任务
 
-- [ ] 命令行跑通：「分析这份简历」完整流程
-- [ ] 多工具联调：extract → analyze 串联
-- [ ] 整理 `samples/` 预期输出
-- [ ] 更新 README 当前进度
+- [x] 命令行跑通：「分析这份简历」完整流程
+- [x] 多工具联调：extract → analyze 串联
+- [x] 整理 `samples/` 预期输出
+- [x] 更新 README 当前进度
 
 
 
@@ -146,10 +146,10 @@ copy .env.example .env
 
 ## Day 6-7 任务
 
-- [ ] 搭建 FastAPI：`POST /analyze`
-- [ ] 请求体：简历文本 + 可选问题
-- [ ] 本地启动服务并 curl / Postman 测试
-- [ ] 基础错误处理（空输入、Key 缺失）
+- [x] 搭建 FastAPI：`POST /analyze`
+- [x] 请求体：简历文本 + 可选问题
+- [x] 本地启动服务并 curl / Postman 测试
+- [x] 基础错误处理（空输入、Key 缺失）
 
 
 
@@ -166,9 +166,9 @@ copy .env.example .env
 
 ## Day 8-9 任务
 
-- [ ] 完成 `match_jd` 工具 + schema（LLM 匹配岗位描述）
-- [ ] 多工具联调：contact / skills / experience / analyze / match_jd
-- [ ] Agent 能根据用户问题选择正确工具组合
+- [x] 完成 `match_jd` 工具 + schema（LLM 匹配岗位描述）
+- [x] 多工具联调：contact / skills / experience / analyze / match_jd
+- [x] Agent 能根据用户问题选择正确工具组合
 
 
 

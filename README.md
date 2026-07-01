@@ -5,22 +5,27 @@
 ## 当前进度
 
 - [x] 项目初始化
-- [ ] Day 1: `extract_contact` 正则提取
-- [ ] Day 2-3: 更多工具 + Schema
-- [ ] Day 4-5: Agent 主循环
-- [ ] Week 2: FastAPI + Streamlit + 部署
+- [x] tools.py：5 个工具 + Schema
+- [x] agent.py / agent_with_file.py：Agent 主循环
+- [x] Day 6-7: FastAPI `main.py`
+- [ ] Day 10: Streamlit `app_streamlit.py`（进行中）
+- [ ] Week 2: 部署 + README 定稿
 
 ## 项目结构
 
 ```
 resume-agent/
 ├── src/
-│   ├── config.py      # 环境变量
-│   └── tools.py       # 工具函数 + Schema（你来写）
+│   ├── config.py
+│   ├── tools.py
+│   ├── agent.py
+│   ├── agent_with_file.py
+│   └── main.py            # FastAPI 入口（Day 6-7）
 ├── samples/
-│   └── resume_sample.txt   # 测试用简历
+│   ├── resume_sample.txt
+│   └── jd_sample.txt
 ├── docs/
-│   └── PLAN.md        # 完整规划
+│   └── PLAN.md
 ├── .env.example
 └── requirements.txt
 ```
@@ -38,13 +43,54 @@ copy .env.example .env
 # 编辑 .env，填入 DeepSeek API Key（可与 mini-agent 项目共用）
 ```
 
-## Day 1 任务
-
-1. 完成 `src/tools.py` 的 TODO 1-3（正则提取手机、邮箱、GitHub）
-2. 在文件底部添加测试代码，读取 `samples/resume_sample.txt` 并打印结果
-3. 期望输出大致为：
-   - phone: `13812345678`
-   - email: `liming@example.com`
-   - github: 包含 `github.com/liming-dev`
-
 详细规划见 [docs/PLAN.md](docs/PLAN.md)。
+
+## Day 6-7：FastAPI
+
+### 安装依赖
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 完成 `src/main.py` 的 TODO 1-6
+
+### 启动服务
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn main:app --app-dir src --reload
+```
+
+浏览器打开 http://127.0.0.1:8000/docs ，在 `/analyze` 里测试。
+
+### 测试 JSON 示例
+
+```json
+{
+  "question": "请分析这份简历的优缺点",
+  "resume_text": "（粘贴 samples/resume_sample.txt 内容）",
+  "jd_text": null
+}
+```
+
+## Day 10：Streamlit 演示页
+
+### 安装依赖
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 完成 `src/app_streamlit.py` 的 TODO 1-7
+
+### 启动（需要两个终端）
+
+```powershell
+# 终端 1：API
+.\venv\Scripts\python.exe -m uvicorn main:app --app-dir src --reload
+
+# 终端 2：页面
+.\venv\Scripts\python.exe -m streamlit run src/app_streamlit.py
+```
+
+浏览器会自动打开 Streamlit 页面（通常 http://localhost:8501）。
