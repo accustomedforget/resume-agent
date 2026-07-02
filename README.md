@@ -94,3 +94,16 @@ copy .env.example .env
 ```
 
 浏览器会自动打开 Streamlit 页面（通常 http://localhost:8501）。
+
+### 侧边栏说明
+
+- **对话记录**：本次打开页面的分析历史（刷新后清空）
+- **开发者工具**：默认折叠，含 API 状态、加载样例；部署演示时可设环境变量 `SHOW_DEV_TOOLS=false` 隐藏
+- 部署后若 API 不在本机，可设 `API_BASE_URL=https://你的-api-地址`
+
+### 文件上传（B）
+
+- 简历 / JD 支持 **`.txt`、`.docx`**
+- 上传后自动解析填入文本框，仍可手动修改
+- 解析逻辑见 `src/document_loader.py`
+- PDF 与 OCR 为后续扩展

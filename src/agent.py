@@ -44,11 +44,13 @@ def run_tool(name: str, arguments: str) -> str:
     return f"未知工具: {name}"
 
 
-def chat_with_tools(user_input: str) -> str:
+def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_input},
     ]
+    tool_calls_log: list[str] = []
+
     while True:
         try:
             response = client.chat.completions.create(
@@ -64,6 +66,7 @@ def chat_with_tools(user_input: str) -> str:
         msg = response.choices[0].message
         if msg.tool_calls:
             tool_names = [call.function.name for call in msg.tool_calls]
+            tool_calls_log.extend(tool_names)
             print(f"[工具调用] {tool_names}")
             messages.append(msg)
 
@@ -80,7 +83,7 @@ def chat_with_tools(user_input: str) -> str:
             continue
 
         print("[未调用工具] 模型直接返回文本")
-        return msg.content
+        return msg.content or "", tool_calls_log
 
 
 if __name__ == "__main__":
@@ -89,9 +92,11 @@ if __name__ == "__main__":
 
     question = input("你: ")
     try:
-        answer = chat_with_tools(question)
+        answer, tool_calls_log = chat_with_tools(question)
     except RuntimeError as e:
         print(f"错误: {e}")
         raise SystemExit(1) from e
 
     print(f"AI: {answer}")
+    if tool_calls_log:
+        print(f"[工具记录] {tool_calls_log}")
