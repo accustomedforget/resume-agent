@@ -38,10 +38,10 @@ def init_session_state() -> None:
         "question": DEFAULT_QUESTION,
         "resume_uploader_nonce": 0,
         "jd_uploader_nonce": 0,
-        "resume_file_active": False,
-        "jd_file_active": False,
         "resume_processed_sigs": [],
         "jd_processed_sigs": [],
+        "resume_text_nonce": 0,
+        "jd_text_nonce": 0,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -68,12 +68,45 @@ def clear_file_upload_widgets() -> None:
     clear_upload_slot("jd", "jd_text")
 
 
+SLOT_CONFIG = {
+    "resume": {"text_key": "resume_text", "label": "简历内容"},
+    "jd": {"text_key": "jd_text", "label": "岗位 JD"},
+}
+
+
+def get_other_uploader_id(uploader_id: str) -> str:
+    return "jd" if uploader_id == "resume" else "resume"
+
+
 def clear_upload_slot(uploader_id: str, text_key: str) -> None:
-    """只清空指定栏目的文本、上传记录与上传组件。"""
+    """只清空当前栏：文本、上传记录、上传框；另一栏内容保持不变。"""
+    other_id = get_other_uploader_id(uploader_id)
+    other_text_key = SLOT_CONFIG[other_id]["text_key"]
+
+    other_snapshot = {
+        other_text_key: st.session_state.get(other_text_key, ""),
+        f"{other_id}_processed_sigs": list(st.session_state.get(f"{other_id}_processed_sigs", [])),
+        f"{other_id}_uploader_nonce": st.session_state.get(f"{other_id}_uploader_nonce", 0),
+        f"{other_id}_text_nonce": st.session_state.get(f"{other_id}_text_nonce", 0),
+    }
+
     st.session_state[text_key] = ""
     st.session_state[f"{uploader_id}_processed_sigs"] = []
-    st.session_state[f"{uploader_id}_file_active"] = False
+    st.session_state[f"{uploader_id}_text_nonce"] = (
+        st.session_state.get(f"{uploader_id}_text_nonce", 0) + 1
+    )
     bump_uploader_nonce(uploader_id)
+
+    new_widget_key = text_widget_key(uploader_id, text_key)
+    st.session_state[new_widget_key] = ""
+
+    for key, value in other_snapshot.items():
+        st.session_state[key] = value
+
+
+def text_widget_key(uploader_id: str, text_key: str) -> str:
+    nonce = st.session_state.get(f"{uploader_id}_text_nonce", 0)
+    return f"{text_key}__w{nonce}"
 
 
 def bump_uploader_nonce(uploader_id: str) -> None:
@@ -106,8 +139,10 @@ def apply_conversation_to_form(conv: dict) -> None:
     st.session_state.question = conv.get("question", DEFAULT_QUESTION)
     st.session_state.resume_processed_sigs = []
     st.session_state.jd_processed_sigs = []
-    st.session_state.resume_file_active = False
-    st.session_state.jd_file_active = False
+    st.session_state.resume_text_nonce = st.session_state.get("resume_text_nonce", 0) + 1
+    st.session_state.jd_text_nonce = st.session_state.get("jd_text_nonce", 0) + 1
+    st.session_state[text_widget_key("resume", "resume_text")] = conv.get("resume_text", "")
+    st.session_state[text_widget_key("jd", "jd_text")] = conv.get("jd_text", "")
     st.session_state.resume_uploader_nonce += 1
     st.session_state.jd_uploader_nonce += 1
 
@@ -120,63 +155,99 @@ def delete_conversation(conv_id: int) -> None:
         st.session_state.selected_conv_id = None
 
 
-def append_uploaded_text(text_key: str, filename: str, new_text: str) -> None:
-    """多次上传时叠加内容，而不是覆盖。"""
-    existing = st.session_state[text_key].strip()
-    if existing:
-        st.session_state[text_key] = f"{existing}\n\n--- 来自 {filename} ---\n\n{new_text}"
-    else:
-        st.session_state[text_key] = new_text
+def append_uploaded_text(text_key: str, name: str, text: str) -> None:
+    block = f"--- 来自 {name} ---\n\n{text}"
+    current = st.session_state[text_key].strip()
+    st.session_state[text_key] = f"{current}\n\n{block}".strip() if current else block
 
 
-def handle_file_upload(
-    uploaded_file,
+def parse_uploaded_file(uploaded_file) -> str:
+    raw = uploaded_file.getvalue()
+    text = clean_text(load_document(raw, uploaded_file.name))
+    if not text.strip():
+        raise ValueError("文件解析结果为空，请检查文档内容")
+    return text
+
+
+def process_new_uploads(
+    uploaded_files,
     uploader_id: str,
     text_key: str,
-) -> None:
-    """处理上传：支持多文件叠加；不在删除上传框时自动清空文本。"""
-    if uploaded_file is None:
-        return
+) -> list[str]:
+    """解析并追加新上传文件，返回本次成功追加的文件名。"""
+    if not uploaded_files:
+        return []
 
     processed_key = f"{uploader_id}_processed_sigs"
-    active_key = f"{uploader_id}_file_active"
-    sig = file_signature(uploaded_file)
+    known_sigs = set(st.session_state.get(processed_key, []))
+    added_names: list[str] = []
 
-    if sig in st.session_state.get(processed_key, []):
-        return
+    for uploaded_file in uploaded_files:
+        sig = file_signature(uploaded_file)
+        if sig in known_sigs:
+            continue
+        try:
+            text = parse_uploaded_file(uploaded_file)
+        except (ValueError, ImportError) as e:
+            st.error(f"{uploaded_file.name} 解析失败：{e}")
+            continue
+        append_uploaded_text(text_key, uploaded_file.name, text)
+        widget_key = text_widget_key(uploader_id, text_key)
+        st.session_state[widget_key] = st.session_state[text_key]
+        known_sigs.add(sig)
+        added_names.append(uploaded_file.name)
 
-    try:
-        raw = uploaded_file.getvalue()
-        text = clean_text(load_document(raw, uploaded_file.name))
-    except (ValueError, ImportError) as e:
-        st.error(f"文件解析失败：{e}")
-        return
-
-    if not text.strip():
-        st.error("文件解析结果为空，请检查文档内容")
-        return
-
-    append_uploaded_text(text_key, uploaded_file.name, text)
-    st.session_state[processed_key].append(sig)
-    st.session_state[active_key] = True
-    show_upload_success(f"已追加 {uploaded_file.name}（{len(text)} 字）")
+    st.session_state[processed_key] = list(known_sigs)
+    return added_names
 
 
-def render_file_upload(
+def render_file_uploader(
     *,
     uploader_id: str,
     text_key: str,
     help_text: str,
 ) -> None:
+    """仅负责文件上传与解析。"""
     nonce = st.session_state[f"{uploader_id}_uploader_nonce"]
     widget_key = f"{uploader_id}_file_{nonce}"
-    uploaded = st.file_uploader(
+    uploaded_files = st.file_uploader(
         help_text,
         type=["txt", "docx"],
+        accept_multiple_files=True,
         key=widget_key,
         label_visibility="collapsed",
     )
-    handle_file_upload(uploaded, uploader_id, text_key)
+
+    added_names = process_new_uploads(uploaded_files, uploader_id, text_key)
+    if added_names:
+        bump_uploader_nonce(uploader_id)
+        if len(added_names) == 1:
+            show_upload_success(f"已添加 {added_names[0]}")
+        else:
+            show_upload_success(f"已添加 {len(added_names)} 个文件")
+        st.rerun()
+
+
+def render_text_slot(
+    *,
+    uploader_id: str,
+    text_key: str,
+    placeholder: str,
+    height: int = 360,
+) -> None:
+    """渲染文本框，并与 canonical text_key 同步（清空时仅重建本栏 widget）。"""
+    widget_key = text_widget_key(uploader_id, text_key)
+    if widget_key not in st.session_state:
+        st.session_state[widget_key] = st.session_state.get(text_key, "")
+
+    st.text_area(
+        SLOT_CONFIG[uploader_id]["label"],
+        height=height,
+        placeholder=placeholder,
+        key=widget_key,
+        label_visibility="collapsed",
+    )
+    st.session_state[text_key] = st.session_state.get(widget_key, "")
 
 
 def render_section_header(title: str, uploader_id: str, text_key: str) -> None:
@@ -186,15 +257,15 @@ def render_section_header(title: str, uploader_id: str, text_key: str) -> None:
         st.subheader(title)
     with action_col:
         st.markdown("<div style='margin-top: 0.4rem;'></div>", unsafe_allow_html=True)
-        if st.button(
+        st.button(
             "清空本栏",
             key=f"clear_{uploader_id}",
             type="secondary",
             use_container_width=True,
-            help="仅清空这一栏的内容和上传记录",
-        ):
-            clear_upload_slot(uploader_id, text_key)
-            st.rerun()
+            help=f"仅清空{SLOT_CONFIG[uploader_id]['label']}",
+            on_click=clear_upload_slot,
+            args=(uploader_id, text_key),
+        )
 
 
 def call_analyze_api(question: str, resume_text: str, jd_text: str | None) -> dict:
@@ -228,8 +299,10 @@ def render_dev_tools() -> None:
             st.session_state.question = DEFAULT_QUESTION
             st.session_state.resume_processed_sigs = []
             st.session_state.jd_processed_sigs = []
-            st.session_state.resume_file_active = False
-            st.session_state.jd_file_active = False
+            st.session_state.resume_text_nonce = st.session_state.get("resume_text_nonce", 0) + 1
+            st.session_state.jd_text_nonce = st.session_state.get("jd_text_nonce", 0) + 1
+            st.session_state[text_widget_key("resume", "resume_text")] = st.session_state.resume_text
+            st.session_state[text_widget_key("jd", "jd_text")] = st.session_state.jd_text
             st.session_state.resume_uploader_nonce += 1
             st.session_state.jd_uploader_nonce += 1
             st.rerun()
@@ -298,34 +371,30 @@ def main() -> None:
 
     with col1:
         render_section_header("简历内容", "resume", "resume_text")
-        st.caption("支持多次上传 .txt / .docx，内容会叠加；也可直接粘贴修改")
-        render_file_upload(
+        st.caption("支持上传 .txt / .docx（可多选），识别结果填入下方；也可直接粘贴修改")
+        render_file_uploader(
             uploader_id="resume",
             text_key="resume_text",
-            help_text="上传简历文件（可多次）",
+            help_text="选择简历文件（可多选）",
         )
-        st.text_area(
-            "简历内容",
-            height=360,
+        render_text_slot(
+            uploader_id="resume",
+            text_key="resume_text",
             placeholder="在此粘贴简历全文...",
-            key="resume_text",
-            label_visibility="collapsed",
         )
 
     with col2:
         render_section_header("岗位 JD（可选）", "jd", "jd_text")
-        st.caption("支持多次上传；粘贴 JD 后将进行岗位匹配分析")
-        render_file_upload(
+        st.caption("支持上传 .txt / .docx（可多选）；粘贴 JD 后将进行岗位匹配")
+        render_file_uploader(
             uploader_id="jd",
             text_key="jd_text",
-            help_text="上传岗位 JD 文件（可多次）",
+            help_text="选择岗位 JD 文件（可多选）",
         )
-        st.text_area(
-            "岗位 JD",
-            height=360,
+        render_text_slot(
+            uploader_id="jd",
+            text_key="jd_text",
             placeholder="粘贴招聘 JD 后将进行岗位匹配分析...",
-            key="jd_text",
-            label_visibility="collapsed",
         )
 
     st.text_input("你的问题", key="question")
@@ -339,7 +408,7 @@ def main() -> None:
             st.error("请先上传或粘贴简历内容")
             return
 
-        with st.spinner("Agent 分析中，请稍候（约 30–60 秒）..."):
+        with st.spinner("Agent 分析中，请稍候（约 30–70 秒）..."):
             try:
                 start = time.perf_counter()
                 result = call_analyze_api(question, resume_text, jd_text.strip() or None)
