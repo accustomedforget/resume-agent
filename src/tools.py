@@ -113,8 +113,9 @@ def extract_experience(text:str)->dict:
             next_part = "|".join(re.escape(t) for t in titles[idx + 1:])
             pattern = rf"{re.escape(title)}\s*\n(.*?)(?={next_part})"
         else:
-            # 要写贪婪和结尾约束\z
-            pattern=rf'{re.escape(title)}\s*\n(.*)\z'
+            # Match through the end of the resume text on Python versions before
+            # re added lowercase \z support.
+            pattern=rf'{re.escape(title)}\s*\n(.*)\Z'
         
         match=re.search(pattern,text,re.DOTALL)
 
