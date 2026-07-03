@@ -1,0 +1,12 @@
+# Railway 部署：在 Dashboard 连接 GitHub 仓库后自动读取
+# https://railway.com — New Project → Deploy from GitHub → 选 resume-agent
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

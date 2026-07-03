@@ -9,6 +9,7 @@ FastAPI 入口：把简历分析 Agent 暴露为 HTTP 接口。
 """
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import config  # noqa: F401 — 触发 load_dotenv
@@ -20,6 +21,14 @@ app = FastAPI(
     title="Resume Agent API",
     description="简历分析 Agent：多工具提取 + LLM 分析 + JD 匹配",
     version="0.2.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

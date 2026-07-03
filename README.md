@@ -8,8 +8,8 @@
 - [x] tools.py：5 个工具 + Schema
 - [x] agent.py / agent_with_file.py：Agent 主循环
 - [x] Day 6-7: FastAPI `main.py`
-- [ ] Day 10: Streamlit `app_streamlit.py`（进行中）
-- [ ] Week 2: 部署 + README 定稿
+- [x] Day 10: Streamlit `app_streamlit.py`
+- [x] Week 2: Docker / Railway / Render 部署配置
 
 ## 项目结构
 
@@ -20,12 +20,20 @@ resume-agent/
 │   ├── tools.py
 │   ├── agent.py
 │   ├── agent_with_file.py
-│   └── main.py            # FastAPI 入口（Day 6-7）
+│   ├── main.py            # FastAPI 入口
+│   ├── app_streamlit.py   # Streamlit 演示页
+│   └── document_loader.py
 ├── samples/
 │   ├── resume_sample.txt
 │   └── jd_sample.txt
 ├── docs/
-│   └── PLAN.md
+│   ├── PLAN.md
+│   └── DEPLOY.md          # 部署上线指南
+├── Dockerfile             # API 镜像
+├── Dockerfile.streamlit   # Streamlit 镜像
+├── docker-compose.yml
+├── railway.toml
+├── render.yaml
 ├── .env.example
 └── requirements.txt
 ```
@@ -107,3 +115,29 @@ copy .env.example .env
 - 上传后自动解析填入文本框，仍可手动修改
 - 解析逻辑见 `src/document_loader.py`
 - PDF 与 OCR 为后续扩展
+
+## 部署上线
+
+完整步骤见 **[docs/DEPLOY.md](docs/DEPLOY.md)**。
+
+### 本地 Docker 一键启动
+
+先启动 Docker Desktop，然后：
+
+```powershell
+cd "D:\agent项目\resume-agent"
+copy .env.example .env   # 填入 DEEPSEEK_API_KEY
+docker compose up --build
+```
+
+- API 文档：http://127.0.0.1:8000/docs
+- 演示页：http://127.0.0.1:8501
+
+### 云端（推荐组合）
+
+| 组件 | 平台 | 说明 |
+|------|------|------|
+| API | [Railway](https://railway.com) 或 [Render](https://render.com) | 仓库已含 `Dockerfile` / `railway.toml` / `render.yaml` |
+| UI | [Streamlit Cloud](https://share.streamlit.io) | Main file: `src/app_streamlit.py`，Secrets 设 `API_BASE_URL` |
+
+环境变量：`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`（见 `.env.example`）。
