@@ -48,7 +48,7 @@ python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 
 copy .env.example .env
-# 编辑 .env，填入 DeepSeek API Key（可与 mini-agent 项目共用）
+# 编辑 .env，填入 DeepSeek API Key，并设置 RESUME_AGENT_API_KEY 随机长字符串
 ```
 
 详细规划见 [docs/PLAN.md](docs/PLAN.md)。
@@ -140,4 +140,4 @@ docker compose up --build
 | API | [Railway](https://railway.com) 或 [Render](https://render.com) | 仓库已含 `Dockerfile` / `railway.toml` / `render.yaml` |
 | UI | [Streamlit Cloud](https://share.streamlit.io) | Main file: `src/app_streamlit.py`，Secrets 设 `API_BASE_URL` |
 
-环境变量：`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`（见 `.env.example`）。
+环境变量：`DEEPSEEK_API_KEY`、`RESUME_AGENT_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`（见 `.env.example`）。`/analyze` 需要请求头 `X-API-Key`，Streamlit 会读取同名环境变量自动发送。

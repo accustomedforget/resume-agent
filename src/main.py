@@ -8,7 +8,10 @@ FastAPI 入口：把简历分析 Agent 暴露为 HTTP 接口。
   http://127.0.0.1:8000/docs
 """
 
-from fastapi import FastAPI, HTTPException
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -31,6 +34,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+ANALYZE_API_KEY_ENV = "RESUME_AGENT_API_KEY"
+
 
 class AnalyzeRequest(BaseModel):
     """POST /analyze 的请求体"""
@@ -48,13 +53,32 @@ class AnalyzeResponse(BaseModel):
     tool_calls_log: list[str] = Field(..., description="调用了哪些工具")
 
 
+def verify_analyze_api_key(
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> None:
+    """Require callers to know the deployment's shared API key before spending LLM quota."""
+    expected_key = os.getenv(ANALYZE_API_KEY_ENV)
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail=f"{ANALYZE_API_KEY_ENV} 未配置，/analyze 暂不可用",
+        )
+
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected_key):
+        raise HTTPException(status_code=401, detail="缺少或无效的 API Key")
+
+
 @app.get("/health")
 def health():
     """健康检查，部署和测试用"""
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=AnalyzeResponse)
+@app.post(
+    "/analyze",
+    response_model=AnalyzeResponse,
+    dependencies=[Depends(verify_analyze_api_key)],
+)
 def analyze(req: AnalyzeRequest):
     """
     分析简历（可选 JD 匹配）。
