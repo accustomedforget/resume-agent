@@ -17,7 +17,7 @@ Streamlit 演示页 (8501)  ──HTTP──▶  FastAPI API (8000)  ──▶  
 ```powershell
 cd "D:\agent项目\resume-agent"
 copy .env.example .env
-# 编辑 .env，填入 DEEPSEEK_API_KEY
+# 编辑 .env，填入 DEEPSEEK_API_KEY，并把 RESUME_AGENT_API_KEY 改成随机长字符串
 ```
 
 ### 2. 启动 API + Streamlit
@@ -43,6 +43,7 @@ curl http://127.0.0.1:8000/health
 2. **New Project** → **Deploy from GitHub repo** → 选择 `resume-agent`
 3. **Variables** 中添加：
    - `DEEPSEEK_API_KEY` = 你的 Key
+   - `RESUME_AGENT_API_KEY` = 随机长字符串（Streamlit 也要配置同一个值）
    - `DEEPSEEK_BASE_URL` = `https://api.deepseek.com`
    - `DEEPSEEK_MODEL` = `deepseek-chat`
 4. 等待构建完成，复制公网 URL（如 `https://xxx.up.railway.app`）
@@ -57,7 +58,7 @@ curl http://127.0.0.1:8000/health
 1. 打开 https://render.com → **New** → **Blueprint**
 2. 连接 GitHub 仓库 `resume-agent`
 3. Render 会读取根目录 `render.yaml`
-4. 在 Dashboard 为 `DEEPSEEK_API_KEY` 填入密钥
+4. 在 Dashboard 为 `DEEPSEEK_API_KEY` 和 `RESUME_AGENT_API_KEY` 填入密钥
 5. 部署完成后访问 `/docs`
 
 ---
@@ -73,6 +74,7 @@ curl http://127.0.0.1:8000/health
 
 ```toml
 API_BASE_URL = "https://你的-api-域名"
+RESUME_AGENT_API_KEY = "与 API 服务相同的随机长字符串"
 SHOW_DEV_TOOLS = "false"
 ```
 
@@ -89,6 +91,7 @@ SHOW_DEV_TOOLS = "false"
 | 变量 | 必填 | 说明 |
 |------|------|------|
 | `DEEPSEEK_API_KEY` | 是 | DeepSeek API 密钥 |
+| `RESUME_AGENT_API_KEY` | 是 | 调用 `/analyze` 的共享密钥；Streamlit 请求会通过 `X-API-Key` 发送 |
 | `DEEPSEEK_BASE_URL` | 否 | 默认 `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat` |
 | `PORT` | 否 | 云平台自动注入 |

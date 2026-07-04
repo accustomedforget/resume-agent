@@ -20,6 +20,7 @@ import streamlit as st  # pyright: ignore[reportMissingImports]
 from document_loader import clean_text, detect_document_swap_hint, load_document
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+RESUME_AGENT_API_KEY = os.getenv("RESUME_AGENT_API_KEY", "")
 SHOW_DEV_TOOLS = os.getenv("SHOW_DEV_TOOLS", "true").lower() == "true"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_RESUME = PROJECT_ROOT / "samples" / "resume_sample.txt"
@@ -274,9 +275,11 @@ def call_analyze_api(question: str, resume_text: str, jd_text: str | None) -> di
         "resume_text": resume_text,
         "jd_text": jd_text,
     }
+    headers = {"X-API-Key": RESUME_AGENT_API_KEY} if RESUME_AGENT_API_KEY else {}
     response = requests.post(
         f"{API_BASE_URL}/analyze",
         json=payload,
+        headers=headers,
         timeout=120,
     )
     response.raise_for_status()
@@ -287,6 +290,8 @@ def render_dev_tools() -> None:
     """本地调试项：部署时可折叠或设 SHOW_DEV_TOOLS=false 隐藏。"""
     with st.expander("开发者工具", expanded=False):
         st.caption(f"API 地址：{API_BASE_URL}")
+        if not RESUME_AGENT_API_KEY:
+            st.warning("未配置 RESUME_AGENT_API_KEY，分析请求会被 API 拒绝。")
         try:
             health = requests.get(f"{API_BASE_URL}/health", timeout=3)
             st.success("API 在线") if health.ok else st.warning("API 异常")
