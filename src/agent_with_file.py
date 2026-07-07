@@ -64,7 +64,12 @@ def run_extract_only(resume_path: str) -> None:
     print(extract_experience(text))
 
 
-def run_tool(name: str, arguments: str, resume_text: str | None = None) -> str:
+def run_tool(
+    name: str,
+    arguments: str,
+    resume_text: str | None = None,
+    jd_text: str | None = None,
+) -> str:
     args = json.loads(arguments)
 
     if name in EXTRACT_TOOLS:
@@ -79,11 +84,16 @@ def run_tool(name: str, arguments: str, resume_text: str | None = None) -> str:
     if name == "analyze_resume":
         return str(analyze_resume(args["data"]))
     if name == "match_jd":
-        return str(match_jd(args["data"], args["jd_text"]))
+        jd = jd_text if jd_text is not None else args.get("jd_text", "")
+        return str(match_jd(args["data"], jd))
     return f"未知工具: {name}"
 
 
-def chat_with_tools(user_input: str, resume_text: str | None = None) -> tuple[str, list[str]]:
+def chat_with_tools(
+    user_input: str,
+    resume_text: str | None = None,
+    jd_text: str | None = None,
+) -> tuple[str, list[str]]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_input},
@@ -111,7 +121,12 @@ def chat_with_tools(user_input: str, resume_text: str | None = None) -> tuple[st
             messages.append(msg)
 
             for call in msg.tool_calls:
-                result = run_tool(call.function.name, call.function.arguments, resume_text)
+                result = run_tool(
+                    call.function.name,
+                    call.function.arguments,
+                    resume_text=resume_text,
+                    jd_text=jd_text,
+                )
                 preview = result if len(result) <= 120 else result[:120] + "..."
                 print(f"[工具结果] {call.function.name}: {preview}")
 
