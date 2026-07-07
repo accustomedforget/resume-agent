@@ -71,6 +71,10 @@ def analyze(req: AnalyzeRequest):
     if req.jd_text:
         user_input += f"\n\n【岗位 JD】\n{req.jd_text}"
     # TODO 5: 调用 chat_with_tools(user_input, resume_text=req.resume_text)
-    answer, tool_calls_log = chat_with_tools(user_input, resume_text=req.resume_text)
+    answer, tool_calls_log = chat_with_tools(
+        user_input,
+        resume_text=req.resume_text,
+        jd_text=req.jd_text,
+    )
 
     return AnalyzeResponse(answer=answer, tool_calls_log=tool_calls_log)
