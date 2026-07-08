@@ -8,6 +8,11 @@ import config  # noqa: F401 — 触发 load_dotenv
 
 from openai import APIConnectionError
 
+from agent_runtime import (
+    ensure_tool_round_allowed,
+    format_tool_result_log,
+    max_tool_rounds_from_env,
+)
 from tools import (
     ALL_TOOLS,
     analyze_resume,
@@ -44,12 +49,18 @@ def run_tool(name: str, arguments: str) -> str:
     return f"未知工具: {name}"
 
 
-def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
+def chat_with_tools(
+    user_input: str,
+    max_tool_rounds: int | None = None,
+) -> tuple[str, list[str]]:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_input},
     ]
     tool_calls_log: list[str] = []
+    completed_tool_rounds = 0
+    if max_tool_rounds is None:
+        max_tool_rounds = max_tool_rounds_from_env()
 
     while True:
         try:
@@ -65,6 +76,8 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
 
         msg = response.choices[0].message
         if msg.tool_calls:
+            ensure_tool_round_allowed(completed_tool_rounds, max_tool_rounds)
+            completed_tool_rounds += 1
             tool_names = [call.function.name for call in msg.tool_calls]
             tool_calls_log.extend(tool_names)
             print(f"[工具调用] {tool_names}")
@@ -72,8 +85,7 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
 
             for call in msg.tool_calls:
                 result = run_tool(call.function.name, call.function.arguments)
-                preview = result if len(result) <= 120 else result[:120] + "..."
-                print(f"[工具结果] {call.function.name}: {preview}")
+                print(format_tool_result_log(call.function.name, result))
 
                 messages.append({
                     "role": "tool",
