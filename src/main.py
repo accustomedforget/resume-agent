@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 import config  # noqa: F401 — 触发 load_dotenv
 
 # TODO 1: 从 agent_with_file 导入 chat_with_tools（复用已有 Agent 循环）
+from agent_runtime import ToolLoopLimitExceeded
 from agent_with_file import chat_with_tools
 
 app = FastAPI(
@@ -71,6 +72,9 @@ def analyze(req: AnalyzeRequest):
     if req.jd_text:
         user_input += f"\n\n【岗位 JD】\n{req.jd_text}"
     # TODO 5: 调用 chat_with_tools(user_input, resume_text=req.resume_text)
-    answer, tool_calls_log = chat_with_tools(user_input, resume_text=req.resume_text)
+    try:
+        answer, tool_calls_log = chat_with_tools(user_input, resume_text=req.resume_text)
+    except ToolLoopLimitExceeded as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
 
     return AnalyzeResponse(answer=answer, tool_calls_log=tool_calls_log)
