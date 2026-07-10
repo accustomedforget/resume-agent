@@ -17,6 +17,10 @@ import config  # noqa: F401 — 触发 load_dotenv
 # TODO 1: 从 agent_with_file 导入 chat_with_tools（复用已有 Agent 循环）
 from agent_with_file import chat_with_tools
 
+MAX_QUESTION_CHARS = 2_000
+MAX_RESUME_TEXT_CHARS = 50_000
+MAX_JD_TEXT_CHARS = 30_000
+
 app = FastAPI(
     title="Resume Agent API",
     description="简历分析 Agent：多工具提取 + LLM 分析 + JD 匹配",
@@ -35,9 +39,21 @@ app.add_middleware(
 class AnalyzeRequest(BaseModel):
     """POST /analyze 的请求体"""
     #Field(...) 表示必填；default=None 表示可选
-    question: str = Field(default="请分析这份简历", description="用户问题")
-    resume_text: str = Field(..., description="简历全文")
-    jd_text: str | None = Field(default=None, description="岗位 JD，可选；有则做匹配分析")
+    question: str = Field(
+        default="请分析这份简历",
+        description="用户问题",
+        max_length=MAX_QUESTION_CHARS,
+    )
+    resume_text: str = Field(
+        ...,
+        description="简历全文",
+        max_length=MAX_RESUME_TEXT_CHARS,
+    )
+    jd_text: str | None = Field(
+        default=None,
+        description="岗位 JD，可选；有则做匹配分析",
+        max_length=MAX_JD_TEXT_CHARS,
+    )
 
 
 class AnalyzeResponse(BaseModel):
