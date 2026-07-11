@@ -8,7 +8,6 @@
   python src/agent_with_file.py --extract-only samples/resume_sample.txt
 """
 
-import json
 import os
 import sys
 from pathlib import Path
@@ -17,6 +16,7 @@ import config  # noqa: F401 — 触发 load_dotenv
 
 from openai import APIConnectionError
 
+from tool_arguments import get_required_argument, parse_tool_arguments
 from tools import (
     ALL_TOOLS,
     analyze_resume,
@@ -39,6 +39,7 @@ SYSTEM_PROMPT = (
 )
 
 EXTRACT_TOOLS = {"extract_contact", "extract_skills", "extract_experience"}
+KNOWN_TOOLS = EXTRACT_TOOLS | {"analyze_resume", "match_jd"}
 
 
 def load_resume_text(path_str: str) -> str:
@@ -65,10 +66,23 @@ def run_extract_only(resume_path: str) -> None:
 
 
 def run_tool(name: str, arguments: str, resume_text: str | None = None) -> str:
-    args = json.loads(arguments)
+    if name not in KNOWN_TOOLS:
+        return f"未知工具: {name}"
+
+    args = {}
+    if not (name in EXTRACT_TOOLS and resume_text is not None):
+        parsed_args, error = parse_tool_arguments(arguments)
+        if error:
+            return error
+        args = parsed_args or {}
 
     if name in EXTRACT_TOOLS:
-        text = resume_text if resume_text is not None else args["text"]
+        if resume_text is not None:
+            text = resume_text
+        else:
+            text, error = get_required_argument(args, "text", str)
+            if error:
+                return error
         if name == "extract_contact":
             return str(extract_contact(text))
         if name == "extract_skills":
@@ -77,9 +91,18 @@ def run_tool(name: str, arguments: str, resume_text: str | None = None) -> str:
             return str(extract_experience(text))
 
     if name == "analyze_resume":
-        return str(analyze_resume(args["data"]))
+        data, error = get_required_argument(args, "data", dict)
+        if error:
+            return error
+        return str(analyze_resume(data))
     if name == "match_jd":
-        return str(match_jd(args["data"], args["jd_text"]))
+        data, error = get_required_argument(args, "data", dict)
+        if error:
+            return error
+        jd_text, error = get_required_argument(args, "jd_text", str)
+        if error:
+            return error
+        return str(match_jd(data, jd_text))
     return f"未知工具: {name}"
 
 

@@ -1,6 +1,5 @@
 """简历分析 Agent 主入口（纯文本输入）。"""
 
-import json
 import os
 import sys
 
@@ -8,6 +7,7 @@ import config  # noqa: F401 — 触发 load_dotenv
 
 from openai import APIConnectionError
 
+from tool_arguments import get_required_argument, parse_tool_arguments
 from tools import (
     ALL_TOOLS,
     analyze_resume,
@@ -17,6 +17,14 @@ from tools import (
     extract_skills,
     match_jd,
 )
+
+KNOWN_TOOLS = {
+    "extract_contact",
+    "extract_skills",
+    "extract_experience",
+    "analyze_resume",
+    "match_jd",
+}
 
 SYSTEM_PROMPT = (
     "你是一个简历分析助手。"
@@ -30,17 +38,42 @@ SYSTEM_PROMPT = (
 
 def run_tool(name: str, arguments: str) -> str:
     """根据模型传来的工具名和 JSON 参数，执行对应函数，返回执行结果。"""
-    args = json.loads(arguments)
+    if name not in KNOWN_TOOLS:
+        return f"未知工具: {name}"
+
+    args, error = parse_tool_arguments(arguments)
+    if error:
+        return error
+    args = args or {}
+
     if name == "extract_contact":
-        return str(extract_contact(args["text"]))
+        text, error = get_required_argument(args, "text", str)
+        if error:
+            return error
+        return str(extract_contact(text))
     if name == "extract_skills":
-        return str(extract_skills(args["text"]))
+        text, error = get_required_argument(args, "text", str)
+        if error:
+            return error
+        return str(extract_skills(text))
     if name == "extract_experience":
-        return str(extract_experience(args["text"]))
+        text, error = get_required_argument(args, "text", str)
+        if error:
+            return error
+        return str(extract_experience(text))
     if name == "analyze_resume":
-        return str(analyze_resume(args["data"]))
+        data, error = get_required_argument(args, "data", dict)
+        if error:
+            return error
+        return str(analyze_resume(data))
     if name == "match_jd":
-        return str(match_jd(args["data"], args["jd_text"]))
+        data, error = get_required_argument(args, "data", dict)
+        if error:
+            return error
+        jd_text, error = get_required_argument(args, "jd_text", str)
+        if error:
+            return error
+        return str(match_jd(data, jd_text))
     return f"未知工具: {name}"
 
 
