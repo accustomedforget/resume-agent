@@ -2,8 +2,18 @@
 
 from io import BytesIO
 from pathlib import Path
+import zipfile
 
 SUPPORTED_EXTENSIONS = {".txt", ".docx"}
+MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+MAX_DOCX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
+
+
+def validate_document_size(file_size: int | None) -> None:
+    """Reject oversized uploads before parsing them into memory-heavy objects."""
+    if file_size is not None and file_size > MAX_DOCUMENT_BYTES:
+        max_mb = MAX_DOCUMENT_BYTES // (1024 * 1024)
+        raise ValueError(f"文件过大，请上传不超过 {max_mb}MB 的文档")
 
 
 def parse_txt(file_bytes: bytes) -> str:
@@ -23,7 +33,21 @@ def parse_docx(file_bytes: bytes) -> str:
     except ImportError as e:
         raise ImportError("请先安装 python-docx：pip install python-docx") from e
 
-    doc = Document(BytesIO(file_bytes))
+    try:
+        with zipfile.ZipFile(BytesIO(file_bytes)) as archive:
+            total_uncompressed = 0
+            for info in archive.infolist():
+                total_uncompressed += info.file_size
+                if total_uncompressed > MAX_DOCX_UNCOMPRESSED_BYTES:
+                    max_mb = MAX_DOCX_UNCOMPRESSED_BYTES // (1024 * 1024)
+                    raise ValueError(f"docx 解压后过大，请上传不超过 {max_mb}MB 的文档")
+    except zipfile.BadZipFile as e:
+        raise ValueError("无法解析 docx 文件，请确认文件未损坏且格式正确") from e
+
+    try:
+        doc = Document(BytesIO(file_bytes))
+    except Exception as e:
+        raise ValueError("无法解析 docx 文件，请确认文件未损坏且格式正确") from e
     parts: list[str] = []
 
     for paragraph in doc.paragraphs:
@@ -45,6 +69,7 @@ def parse_docx(file_bytes: bytes) -> str:
 
 def load_document(file_bytes: bytes, filename: str) -> str:
     """根据扩展名解析文档为纯文本。"""
+    validate_document_size(len(file_bytes))
     suffix = Path(filename).suffix.lower()
     if suffix == ".txt":
         return parse_txt(file_bytes)
