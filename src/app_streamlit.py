@@ -17,7 +17,7 @@ from pathlib import Path
 import requests  # pyright: ignore[reportMissingModuleSource]
 import streamlit as st  # pyright: ignore[reportMissingImports]
 
-from document_loader import clean_text, detect_document_swap_hint, load_document
+from document_loader import clean_text, detect_document_swap_hint, load_document, validate_document_size
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 SHOW_DEV_TOOLS = os.getenv("SHOW_DEV_TOOLS", "true").lower() == "true"
@@ -161,7 +161,17 @@ def append_uploaded_text(text_key: str, name: str, text: str) -> None:
     st.session_state[text_key] = f"{current}\n\n{block}".strip() if current else block
 
 
+def sync_text_slot_from_widget(uploader_id: str, text_key: str) -> None:
+    """Preserve live text-area edits before upload callbacks append file text."""
+    widget_key = text_widget_key(uploader_id, text_key)
+    st.session_state[text_key] = st.session_state.get(
+        widget_key,
+        st.session_state.get(text_key, ""),
+    )
+
+
 def parse_uploaded_file(uploaded_file) -> str:
+    validate_document_size(getattr(uploaded_file, "size", None))
     raw = uploaded_file.getvalue()
     text = clean_text(load_document(raw, uploaded_file.name))
     if not text.strip():
@@ -178,6 +188,7 @@ def process_new_uploads(
     if not uploaded_files:
         return []
 
+    sync_text_slot_from_widget(uploader_id, text_key)
     processed_key = f"{uploader_id}_processed_sigs"
     known_sigs = set(st.session_state.get(processed_key, []))
     added_names: list[str] = []
