@@ -6,7 +6,6 @@ Day 1 目标：完成 extract_contact（正则提取联系方式）
 """
 
 import re
-import os
 import json
 
 import config  # 触发 load_dotenv
@@ -144,8 +143,8 @@ Extract_experience_tool={
 }
 
 client = OpenAI(
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
-    base_url=os.getenv("DEEPSEEK_BASE_URL"),
+    api_key=config.DEEPSEEK_API_KEY,
+    base_url=config.DEEPSEEK_BASE_URL,
 )
 
 def analyze_resume(data:dict)->str:
@@ -158,7 +157,7 @@ def analyze_resume(data:dict)->str:
     ]
             
     response = client.chat.completions.create(
-        model=os.getenv("DEEPSEEK_MODEL"),
+        model=config.DEEPSEEK_MODEL,
         messages=messages,
     )
 
@@ -210,7 +209,7 @@ def match_jd(data: dict, jd_text: str) -> str:
     ]
 
     response = client.chat.completions.create(
-        model=os.getenv("DEEPSEEK_MODEL"),
+        model=config.DEEPSEEK_MODEL,
         messages=messages,
     )
 

@@ -9,7 +9,6 @@
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -93,7 +92,7 @@ def chat_with_tools(user_input: str, resume_text: str | None = None) -> tuple[st
     while True:
         try:
             response = client.chat.completions.create(
-                model=os.getenv("DEEPSEEK_MODEL"),
+                model=config.DEEPSEEK_MODEL,
                 messages=messages,
                 tools=ALL_TOOLS,
             )

@@ -25,7 +25,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_RESUME = PROJECT_ROOT / "samples" / "resume_sample.txt"
 SAMPLE_JD = PROJECT_ROOT / "samples" / "jd_sample.txt"
 DEFAULT_QUESTION = "请分析这份简历的优缺点并给出修改建议"
-UPLOAD_FLASH_SECONDS = 3
 
 
 def init_session_state() -> None:
@@ -121,8 +120,8 @@ def file_signature(uploaded_file) -> str:
 
 
 def show_upload_success(message: str) -> None:
-    """上传成功提示：固定 3 秒后自动消失（Streamlit toast）。"""
-    st.toast(message, icon="✅", duration=UPLOAD_FLASH_SECONDS)
+    """上传成功提示。"""
+    st.toast(message, icon="✅")
 
 
 def reset_new_analysis_form() -> None:
