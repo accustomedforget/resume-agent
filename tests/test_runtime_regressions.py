@@ -23,7 +23,7 @@ class FakeCompletions:
 
     def create(self, **kwargs):
         self.calls.append(kwargs)
-        message = SimpleNamespace(content="ok")
+        message = SimpleNamespace(content="ok", tool_calls=None)
         return SimpleNamespace(choices=[SimpleNamespace(message=message)])
 
 
@@ -34,7 +34,7 @@ class FakeClient:
 
 class DeepSeekDefaultsTest(unittest.TestCase):
     def tearDown(self) -> None:
-        unload_modules("tools", "config")
+        unload_modules("agent", "agent_with_file", "tools", "config")
 
     def test_config_defaults_match_documented_deepseek_values(self) -> None:
         with patch.dict(
@@ -68,6 +68,23 @@ class DeepSeekDefaultsTest(unittest.TestCase):
         calls = fake_client.chat.completions.calls
         self.assertEqual(calls[0]["model"], "deepseek-chat")
         self.assertEqual(calls[1]["model"], "deepseek-chat")
+
+    def test_agent_loops_use_default_model(self) -> None:
+        with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key"}, clear=True):
+            unload_modules("agent", "agent_with_file", "tools", "config")
+            agent = importlib.import_module("agent")
+            agent_with_file = importlib.import_module("agent_with_file")
+
+        for module in (agent, agent_with_file):
+            fake_client = FakeClient()
+            module.client = fake_client
+
+            answer, tool_calls_log = module.chat_with_tools("请分析这份简历")
+
+            self.assertEqual(answer, "ok")
+            self.assertEqual(tool_calls_log, [])
+            calls = fake_client.chat.completions.calls
+            self.assertEqual(calls[0]["model"], "deepseek-chat")
 
 
 class StreamlitToastCompatibilityTest(unittest.TestCase):

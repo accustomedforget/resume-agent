@@ -1,7 +1,6 @@
 """简历分析 Agent 主入口（纯文本输入）。"""
 
 import json
-import os
 import sys
 
 import config  # noqa: F401 — 触发 load_dotenv
@@ -54,7 +53,7 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
     while True:
         try:
             response = client.chat.completions.create(
-                model=os.getenv("DEEPSEEK_MODEL"),
+                model=config.DEEPSEEK_MODEL,
                 messages=messages,
                 tools=ALL_TOOLS,
             )
