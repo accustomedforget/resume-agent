@@ -6,15 +6,15 @@ import sys
 
 import config  # noqa: F401 — 触发 load_dotenv
 
-from openai import APIConnectionError
+from openai import APIConnectionError, OpenAIError
 
 from tools import (
     ALL_TOOLS,
     analyze_resume,
-    client,
     extract_contact,
     extract_experience,
     extract_skills,
+    get_client,
     match_jd,
 )
 
@@ -53,7 +53,7 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
 
     while True:
         try:
-            response = client.chat.completions.create(
+            response = get_client().chat.completions.create(
                 model=os.getenv("DEEPSEEK_MODEL"),
                 messages=messages,
                 tools=ALL_TOOLS,
@@ -62,6 +62,11 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
             raise RuntimeError(
                 "无法连接 DeepSeek API，请检查网络、代理和 .env 中的 DEEPSEEK_BASE_URL。"
             ) from e
+        except OpenAIError as e:
+            raise RuntimeError(f"DeepSeek API 调用失败：{e}") from e
+
+        if not response.choices:
+            raise RuntimeError("DeepSeek API 未返回有效结果，请稍后重试。")
 
         msg = response.choices[0].message
         if msg.tool_calls:
@@ -71,7 +76,10 @@ def chat_with_tools(user_input: str) -> tuple[str, list[str]]:
             messages.append(msg)
 
             for call in msg.tool_calls:
-                result = run_tool(call.function.name, call.function.arguments)
+                try:
+                    result = run_tool(call.function.name, call.function.arguments)
+                except OpenAIError as e:
+                    raise RuntimeError(f"DeepSeek API 调用失败：{e}") from e
                 preview = result if len(result) <= 120 else result[:120] + "..."
                 print(f"[工具结果] {call.function.name}: {preview}")
 

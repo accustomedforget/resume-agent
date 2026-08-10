@@ -19,13 +19,23 @@ import streamlit as st  # pyright: ignore[reportMissingImports]
 
 from document_loader import clean_text, detect_document_swap_hint, load_document
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
-SHOW_DEV_TOOLS = os.getenv("SHOW_DEV_TOOLS", "true").lower() == "true"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_RESUME = PROJECT_ROOT / "samples" / "resume_sample.txt"
 SAMPLE_JD = PROJECT_ROOT / "samples" / "jd_sample.txt"
 DEFAULT_QUESTION = "请分析这份简历的优缺点并给出修改建议"
 UPLOAD_FLASH_SECONDS = 3
+
+
+def read_api_timeout_seconds() -> float:
+    try:
+        return float(os.getenv("API_TIMEOUT_SECONDS", "300"))
+    except ValueError:
+        return 300.0
+
+
+API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+SHOW_DEV_TOOLS = os.getenv("SHOW_DEV_TOOLS", "true").lower() == "true"
+API_TIMEOUT_SECONDS = read_api_timeout_seconds()
 
 
 def init_session_state() -> None:
@@ -277,7 +287,7 @@ def call_analyze_api(question: str, resume_text: str, jd_text: str | None) -> di
     response = requests.post(
         f"{API_BASE_URL}/analyze",
         json=payload,
-        timeout=120,
+        timeout=API_TIMEOUT_SECONDS,
     )
     response.raise_for_status()
     return response.json()

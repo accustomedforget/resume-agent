@@ -13,6 +13,30 @@ import config  # 触发 load_dotenv
 from openai import OpenAI
 
 
+_client: OpenAI | None = None
+_client_config: tuple[str, str | None] | None = None
+
+
+def get_client() -> OpenAI:
+    """Create the DeepSeek client only when an LLM call actually needs it."""
+    api_key = os.getenv("DEEPSEEK_API_KEY")
+    if not api_key:
+        raise RuntimeError("DeepSeek API 未配置：缺少 DEEPSEEK_API_KEY")
+
+    base_url = os.getenv("DEEPSEEK_BASE_URL")
+    config_key = (api_key, base_url)
+
+    global _client, _client_config
+    if _client is None or _client_config != config_key:
+        _client = OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+        )
+        _client_config = config_key
+
+    return _client
+
+
 def extract_contact(text: str) -> dict:
     """
     从简历文本中提取联系方式。
@@ -143,11 +167,6 @@ Extract_experience_tool={
     },
 }
 
-client = OpenAI(
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
-    base_url=os.getenv("DEEPSEEK_BASE_URL"),
-)
-
 def analyze_resume(data:dict)->str:
     """
     分析简历，找出优缺点，给简历打分，并给出修改建议
@@ -157,7 +176,7 @@ def analyze_resume(data:dict)->str:
         {"role":"user","content":json.dumps(data, ensure_ascii=False, indent=2)},
     ]
             
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=os.getenv("DEEPSEEK_MODEL"),
         messages=messages,
     )
@@ -209,7 +228,7 @@ def match_jd(data: dict, jd_text: str) -> str:
         },
     ]
 
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=os.getenv("DEEPSEEK_MODEL"),
         messages=messages,
     )
