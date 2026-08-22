@@ -16,8 +16,22 @@ def parse_txt(file_bytes: bytes) -> str:
     raise ValueError("无法识别 txt 文件编码，请另存为 UTF-8 后重试")
 
 
+def _append_container_text(container, parts: list[str]) -> None:
+    """Append paragraphs and tables from a python-docx document-like container."""
+    for paragraph in container.paragraphs:
+        line = paragraph.text.strip()
+        if line:
+            parts.append(line)
+
+    for table in container.tables:
+        for row in table.rows:
+            cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+            if cells:
+                parts.append(" | ".join(cells))
+
+
 def parse_docx(file_bytes: bytes) -> str:
-    """解析 Word 文档，拼接段落文本。"""
+    """解析 Word 文档，拼接页眉、正文、表格与页脚文本。"""
     try:
         from docx import Document
     except ImportError as e:
@@ -26,16 +40,17 @@ def parse_docx(file_bytes: bytes) -> str:
     doc = Document(BytesIO(file_bytes))
     parts: list[str] = []
 
-    for paragraph in doc.paragraphs:
-        line = paragraph.text.strip()
-        if line:
-            parts.append(line)
+    for section in doc.sections:
+        _append_container_text(section.first_page_header, parts)
+        _append_container_text(section.header, parts)
+        _append_container_text(section.even_page_header, parts)
 
-    for table in doc.tables:
-        for row in table.rows:
-            cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
-            if cells:
-                parts.append(" | ".join(cells))
+    _append_container_text(doc, parts)
+
+    for section in doc.sections:
+        _append_container_text(section.first_page_footer, parts)
+        _append_container_text(section.footer, parts)
+        _append_container_text(section.even_page_footer, parts)
 
     if not parts:
         raise ValueError("docx 中未提取到文字，可能是扫描件或空文档")
