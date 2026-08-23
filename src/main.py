@@ -49,7 +49,7 @@ class AnalyzeResponse(BaseModel):
 
 
 @app.get("/health")
-def health():
+async def health():
     """健康检查，部署和测试用"""
     return {"status": "ok"}
 
