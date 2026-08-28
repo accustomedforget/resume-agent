@@ -13,6 +13,12 @@ import config  # 触发 load_dotenv
 from openai import OpenAI
 
 
+def _section_boundary_lookahead(titles: tuple[str, ...]) -> str:
+    """Match only standalone section-heading lines as extraction boundaries."""
+    escaped_titles = "|".join(re.escape(title) for title in titles)
+    return rf"(?=^\s*(?:{escaped_titles})\s*$|\Z)"
+
+
 def extract_contact(text: str) -> dict:
     """
     从简历文本中提取联系方式。
@@ -64,7 +70,8 @@ def extract_skills(text:str)->dict:
 
     """
     # 思路，先提取技能段落，再根据符号去拆分技能
-    block=re.search(r"技能\s*\n(.*?)(?=项目经历|实习经历|自我评价)",text,re.DOTALL)
+    boundary = _section_boundary_lookahead(("项目经历", "实习经历", "自我评价"))
+    block=re.search(rf"技能\s*\n(.*?){boundary}",text,re.DOTALL | re.MULTILINE)
     if not block:
         return {"skills":[]}
     
