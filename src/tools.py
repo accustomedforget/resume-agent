@@ -64,12 +64,12 @@ def extract_skills(text:str)->dict:
 
     """
     # 思路，先提取技能段落，再根据符号去拆分技能
-    block=re.search(r"技能\s*\n(.*?)(?=项目经历|实习经历|自我评价)",text,re.DOTALL)
+    block=re.search(r"技能(?:\s*[：:]\s*|\s*\n)(.*?)(?=项目经历|实习经历|自我评价)",text,re.DOTALL)
     if not block:
         return {"skills":[]}
     
     raw=block.group(1)
-    parts=re.split(r'[.、，：·\n|]',raw)
+    parts=re.split(r'[、，：·\n|]',raw)
 
     skills = [p.strip() for p in parts if p.strip()]
 
