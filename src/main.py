@@ -8,6 +8,8 @@ FastAPI 入口：把简历分析 Agent 暴露为 HTTP 接口。
   http://127.0.0.1:8000/docs
 """
 
+import os
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -17,6 +19,11 @@ import config  # noqa: F401 — 触发 load_dotenv
 # TODO 1: 从 agent_with_file 导入 chat_with_tools（复用已有 Agent 循环）
 from agent_with_file import chat_with_tools
 
+
+def _get_cors_allowed_origins() -> list[str]:
+    raw_origins = os.getenv("CORS_ALLOWED_ORIGINS", "")
+    return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+
 app = FastAPI(
     title="Resume Agent API",
     description="简历分析 Agent：多工具提取 + LLM 分析 + JD 匹配",
@@ -25,10 +32,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_get_cors_allowed_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

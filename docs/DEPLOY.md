@@ -91,6 +91,7 @@ SHOW_DEV_TOOLS = "false"
 | `DEEPSEEK_API_KEY` | 是 | DeepSeek API 密钥 |
 | `DEEPSEEK_BASE_URL` | 否 | 默认 `https://api.deepseek.com` |
 | `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat` |
+| `CORS_ALLOWED_ORIGINS` | 否 | 浏览器前端可信域名，多个用英文逗号分隔；默认不允许跨域 |
 | `PORT` | 否 | 云平台自动注入 |
 | `API_BASE_URL` | Streamlit 用 | 指向已部署的 FastAPI 地址 |
 | `SHOW_DEV_TOOLS` | 否 | 演示页是否显示开发者工具，默认 `true` |
