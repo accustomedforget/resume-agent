@@ -93,37 +93,64 @@ Extract_skills_tool={
     },
 }
 
+def _split_numbered_entries(block: str) -> list[str]:
+    """Split numbered resume entries without treating the `0.` in `10.` as a delimiter."""
+    parts = re.split(r"(?m)^[ \t]*\d+[.)、][ \t]*", block.strip())
+    entries = [part.strip() for part in parts if part.strip()]
+    return entries or ([block.strip()] if block.strip() else [])
+
+
 def extract_experience(text:str)->dict:
     """
     从简历里面提取经历，包括项目经历、实习经历
     返回[{"项目经历一":"xxx"},{"项目经历二":"xxx"},{"实习经历一":"xxx"},{"实习经历二":"xxx"}]
 
     """
-    # 思路： 先提取经历部分，分成项目经历和实习经历和自我评价，然后根据序号拆分，根据序号为结果的键名编号
-    
-    name={"Poject":"项目经历","Internship":"实习经历","Self-Evaluation":"自我评价"}
-    # 获取所有值
-    titles=list(name.values())
+    # 思路：先按常见栏目标题定位各经历段，再按行首编号拆分条目。
+    section_aliases = {
+        "项目经历": ("项目经历", "项目经验"),
+        "实习经历": ("实习经历", "实习经验", "工作经历", "工作经验"),
+        "自我评价": ("自我评价", "个人评价", "个人总结"),
+    }
+    boundary_titles = sorted(
+        {
+            alias
+            for aliases in section_aliases.values()
+            for alias in aliases
+        }
+        | {
+            "个人信息",
+            "联系方式",
+            "求职意向",
+            "教育背景",
+            "专业技能",
+            "技能",
+            "证书",
+            "荣誉奖项",
+            "校园经历",
+        },
+        key=len,
+        reverse=True,
+    )
+    boundary_pattern = "|".join(re.escape(title) for title in boundary_titles)
     result={}
-    #根据值去写pattern enumerate获取列表的位置与对应的字符串
-    for idx ,title in enumerate(titles):
-        #根据下标，去确定下一个值，方便些前瞻断言
-        if idx+1<len(titles):
-            #需要使用re.escape()去将字符串里面的符号转义
-            next_part = "|".join(re.escape(t) for t in titles[idx + 1:])
-            pattern = rf"{re.escape(title)}\s*\n(.*?)(?={next_part})"
-        else:
-            # 要写贪婪和结尾约束\z
-            pattern=rf'{re.escape(title)}\s*\n(.*)\z'
+
+    # 根据栏目别名写 pattern；结尾用 \Z 兼容当前 Python re。
+    for title, aliases in section_aliases.items():
+        title_pattern = "|".join(re.escape(alias) for alias in aliases)
+        pattern = (
+            rf"^[ \t]*(?:{title_pattern})[ \t]*[:：]?[ \t]*\n"
+            rf"(.*?)"
+            rf"(?=^[ \t]*(?:{boundary_pattern})[ \t]*[:：]?[ \t]*$|\Z)"
+        )
         
-        match=re.search(pattern,text,re.DOTALL)
+        match=re.search(pattern,text,re.DOTALL | re.MULTILINE)
 
         if not match:
             result[title]=[]
             continue
         raw=match.group(1)
-        parts=re.split(r'\d\.',raw)
-        result[title] =[p.strip() for p in parts if p.strip()]
+        result[title] = _split_numbered_entries(raw)
         
     return result
 
